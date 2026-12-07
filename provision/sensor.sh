@@ -102,7 +102,8 @@ Description=Zeek network security monitor (zeekctl)
 After=network.target capture-nic.service
 Requires=capture-nic.service
 [Service]
-Type=forking
+Type=oneshot
+RemainAfterExit=yes
 ExecStart=$ZEEK/bin/zeekctl deploy
 ExecStop=$ZEEK/bin/zeekctl stop
 [Install]
