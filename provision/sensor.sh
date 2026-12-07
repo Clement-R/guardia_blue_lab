@@ -29,6 +29,8 @@ ip addr flush dev $CAP_IF
 sysctl -qw net.ipv6.conf.$CAP_IF.disable_ipv6=1
 ip link set dev $CAP_IF up promisc on
 ethtool -K $CAP_IF rx off tx off sg off tso off gso off gro off lro off 2>/dev/null || true
+ethtool -K $CAP_IF rx-gro-hw off || true
+ethtool -k $CAP_IF | grep -q 'rx-gro-hw: off' || echo "WARNING: rx-gro-hw still on, capture will have gaps" >&2
 SH
 chmod 755 /usr/local/sbin/capture-nic.sh
 cat > /etc/systemd/system/capture-nic.service <<UNIT
