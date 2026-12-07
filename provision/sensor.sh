@@ -87,6 +87,15 @@ grep -q 'lab sensor settings' "$LOCAL" || cat >> "$LOCAL" <<'ZK'
 # Mirrored frames carry offloaded (unset) checksums
 redef ignore_checksums = T;
 ZK
+SENSOR_IP=$(ip -4 route get 10.77.77.10 | grep -oP 'src \K\S+')
+grep -q 'lab capture filters' "$LOCAL" || cat >> "$LOCAL" <<ZK
+
+# --- lab capture filters ---
+redef restrict_filters += {
+    ["ignore_sensor"] = "not host $SENSOR_IP",
+    ["ignore_bridge_hellos"] = "not stp"
+};
+ZK
 cat > /etc/systemd/system/zeek.service <<UNIT
 [Unit]
 Description=Zeek network security monitor (zeekctl)
