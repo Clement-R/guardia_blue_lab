@@ -1,7 +1,7 @@
 # Lab Detection Engineering - libvirt network "detlab" (10.77.77.0/24)
 #   siem    10.77.77.10  Debian 13, Elastic stack in Docker
 #   dc      10.77.77.20  Windows Server 2025 Core, domain controller lab.local + Elastic Agent
-#   ws01    10.77.77.30  Windows workstation, member of lab.local + Elastic Agent; Atomic Red Team runs here
+#   ws01    10.77.77.30  Windows 10 workstation, member of lab.local + Elastic Agent; Atomic Red Team runs here
 #   sensor  10.77.77.40  Debian 13, Zeek + Suricata + Elastic Agent; capture NIC on "detcap"
 # "detcap" (10.77.78.0/24 on the host side only) is an isolated network holding the sensor's
 # capture NIC. The libvirt hook provision/host/lab-mirror.py copies detlab traffic onto it with
@@ -12,7 +12,8 @@
 NET = "10.77.77"
 CAP = "10.77.78"
 LABPOOL = ENV.fetch("LAB_POOL", "labpool")
-WS_BOX = ENV.fetch("WS_BOX", "gusztavvargadr/windows-11")
+# Windows 10 Enterprise eval: BIOS boot, no UEFI/Secure Boot/TPM setup needed on libvirt
+WS_BOX = ENV.fetch("WS_BOX", "peru/windows-10-enterprise-x64-eval")
 
 Vagrant.configure("2") do |config|
   config.vm.boot_timeout = 600
