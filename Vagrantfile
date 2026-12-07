@@ -6,7 +6,7 @@
 # "detcap" (10.77.78.0/24 on the host side only) is an isolated network holding the sensor's
 # capture NIC. The libvirt hook provision/host/lab-mirror.py copies detlab traffic onto it with
 # tc mirred (install once: sudo bash provision/host/install-mirror-hook.sh).
-# Host requirements: vagrant-libvirt and rsync; a libvirt storage pool "labpool" for ws01 and sensor.
+# Host requirements: vagrant-libvirt and rsync; a libvirt storage pool "labpool" for ws01.
 # Order: siem (exports the enrollment bundle to .lab/), then dc, then sensor and ws01.
 
 NET = "10.77.77"
@@ -112,7 +112,7 @@ Vagrant.configure("2") do |config|
       libvirt.memory = 4096
       libvirt.cpus = 2
       libvirt.machine_virtual_size = 20   # OS + Zeek logs + 2 GB pcap ring
-      libvirt.storage_pool_name = LABPOOL
+      # Default pool (/): labpool is kept for ws01, whose Windows base image alone is ~19 GiB
     end
 
     %w[ca.crt sensor-enrollment-token stack-version fleet-url].each do |f|
