@@ -116,15 +116,15 @@ systemctl restart zeek.service
 
 # --- 3. Suricata: af-packet on the capture NIC, EVE JSON with community ID and JA4, pcap ring ---
 echo "== Suricata build features"; suricata --build-info | grep -iE '^ *(version|.*ja4|.*ja3)' || true
-python3 - "$CAP_IF" "$HOME_NET" <<'PY'
+python3 - "$CAP_IF" "$HOME_NET" "$SENSOR_IP" <<'PY'
 import sys, yaml
-cap, home = sys.argv[1], sys.argv[2]
+cap, home, sensor_ip = sys.argv[1], sys.argv[2], sys.argv[3]
 path = "/etc/suricata/suricata.yaml"
 text = open(path).read()
 body = text.split("---", 1)[1] if text.startswith("%YAML") else text
 c = yaml.safe_load(body)
 c["vars"]["address-groups"]["HOME_NET"] = "[%s]" % home
-c["af-packet"] = [{"interface": cap, "cluster-id": 99, "cluster-type": "cluster_flow",
+c["af-packet"] = [{"interface": cap, "bpf-filter": "not host %s and not stp" % sensor_ip, "cluster-id": 99, "cluster-type": "cluster_flow",
                    "defrag": True}, {"interface": "default"}]
 c.setdefault("stream", {})["checksum-validation"] = False
 c.setdefault("app-layer", {}).setdefault("protocols", {}).setdefault("tls", {})["ja4-fingerprints"] = True
