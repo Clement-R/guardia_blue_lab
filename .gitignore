@@ -1,3 +1,4 @@
 elk/.env
 .vagrant/
 .lab/
+__pycache__/

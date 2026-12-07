@@ -48,7 +48,10 @@ foreach ($a in $audit) {
   if ($LASTEXITCODE -ne 0) { throw "auditpol failed for $($a[0])" }
 }
 
-# --- 2. SACL on the domain root: replication rights used => 4662 (DCSync) ---
+# --- 2. SACL on the domain root: replication rights used => 4662 (DCSync). Domain controller only ---
+$isDC = (Get-CimInstance Win32_ComputerSystem).DomainRole -ge 4
+$rights = @()
+if ($isDC) {
 Import-Module ActiveDirectory
 $dn = (Get-ADDomain).DistinguishedName
 $acl = Get-Acl "AD:$dn" -Audit
@@ -67,6 +70,7 @@ foreach ($g in $rights) {
   }
 }
 Set-Acl "AD:$dn" $acl
+}
 
 # --- 3. PowerShell logging: script block, module (all), transcription ---
 $ps = "HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell"
@@ -122,6 +126,8 @@ wevtutil sl "Microsoft-Windows-Sysmon/Operational" /ms:67108864
 gpupdate /force | Out-Null
 auditpol /get /category:* | Out-File C:\lab\auditpol-after.txt -Encoding utf8
 Get-Content C:\lab\auditpol-after.txt
-(Get-Acl "AD:$dn" -Audit).Audit | Where-Object { $rights -contains $_.ObjectType.Guid } |
-  Format-Table IdentityReference, AuditFlags, ObjectType
+if ($isDC) {
+  (Get-Acl "AD:$dn" -Audit).Audit | Where-Object { $rights -contains $_.ObjectType.Guid } |
+    Format-Table IdentityReference, AuditFlags, ObjectType
+}
 Get-Service Sysmon64 | Format-Table Name, Status
