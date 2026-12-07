@@ -103,7 +103,9 @@ $extraChannels = @(
   "Microsoft-Windows-GroupPolicy/Operational"
 )
 foreach ($c in $extraChannels) {
-  cmd /c "wevtutil sl `"$c`" /e:true /ms:33554432" 2>$null
+  # stderr is discarded inside cmd: in Windows PowerShell 5.1 with ErrorActionPreference=Stop,
+  # any stderr from a native command is fatal, even redirected (e.g. DNSServer/Audit on a non-DNS host)
+  cmd /c "wevtutil sl `"$c`" /e:true /ms:33554432 2>nul"
   if ($LASTEXITCODE -ne 0) { Write-Warning "channel not enabled (may be absent on this host): $c" }
 }
 
