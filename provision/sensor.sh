@@ -62,6 +62,11 @@ if [ ! -x "$ZEEK/bin/zeek" ]; then
   done
 fi
 "$ZEEK/bin/zeek" --version
+# zeek tools on PATH for login shells (incl. sudo -i) and for sudo
+echo "export PATH=\$PATH:$ZEEK/bin" > /etc/profile.d/zeek.sh
+echo "Defaults secure_path=\"/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:$ZEEK/bin\"" > /etc/sudoers.d/zeek
+chmod 440 /etc/sudoers.d/zeek
+visudo -cf /etc/sudoers.d/zeek || rm -f /etc/sudoers.d/zeek
 cat > "$ZEEK/etc/node.cfg" <<CFG
 [zeek]
 type=standalone
