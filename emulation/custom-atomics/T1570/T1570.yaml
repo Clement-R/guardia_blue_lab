@@ -1,0 +1,35 @@
+# Custom atomic — Medusa (G1051) lateral tool transfer to the DC over SMB (Robocopy).
+# RoE: source is a benign staged folder; destination is the lab DC admin share only.
+attack_technique: T1570
+display_name: "Lateral Tool Transfer"
+atomic_tests:
+- name: "Robocopy a staged folder to the lab DC over SMB"
+  auto_generated_guid: 78a4d737-d214-4348-9465-7a22fcea8e42
+  description: |
+    Reproduces Medusa staging/transfer of tooling to a domain host before execution.
+    Source: ATT&CK G1051 (Medusa uses Robocopy / SMB transfer). Copies benign dummy files.
+    Network evidence: SMB (445) write traffic to the DC in conn.log; Zeek smb_files.log
+    entries for the copied files.
+  supported_platforms:
+  - windows
+  input_arguments:
+    target:
+      description: Lab DC
+      type: string
+      default: 10.77.77.20
+    share:
+      description: Destination admin share path
+      type: string
+      default: C$\Windows\Temp\lab_stage
+  executor:
+    name: command_prompt
+    elevation_required: true
+    command: |
+      mkdir "%TEMP%\lab_stage" 2>nul
+      fsutil file createnew "%TEMP%\lab_stage\tool1.bin" 524288
+      fsutil file createnew "%TEMP%\lab_stage\tool2.bin" 262144
+      robocopy "%TEMP%\lab_stage" "\\#{target}\#{share}" /E
+    cleanup_command: |
+      del /q "%TEMP%\lab_stage\*" 2>nul & rmdir "%TEMP%\lab_stage" 2>nul
+      net use \\#{target}\C$ 2>nul
+      cmd /c del /q "\\#{target}\#{share}\*" 2>nul & rmdir "\\#{target}\#{share}" 2>nul

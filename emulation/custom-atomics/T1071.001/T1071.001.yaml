@@ -1,0 +1,82 @@
+# Custom atomic — Medusa (G1051) C2 beacon over web protocol.
+# RoE: destination is the lab sensor host only. No real C2, no external hosts.
+attack_technique: T1071.001
+display_name: "Application Layer Protocol: Web Protocols"
+atomic_tests:
+- name: "Medusa-style periodic HTTP beacon to lab host"
+  auto_generated_guid: d7541c60-240f-440b-a780-a181d9554498
+  description: |
+    Reproduces Medusa post-exploitation C2 check-in: fixed-interval HTTP GETs with a
+    stable User-Agent to a single destination. Source: ATT&CK G1051 / Medusa ransomware
+    affiliate tradecraft (web-based C2).
+    Network evidence: regular-interval, same-size requests to one host in conn.log/http.log
+    (beaconing signature); constant User-Agent string in Zeek http.log.
+  supported_platforms:
+  - windows
+  input_arguments:
+    c2_host:
+      description: Lab-owned beacon destination (sensor)
+      type: string
+      default: 10.77.77.40
+    c2_port:
+      description: Beacon port
+      type: string
+      default: "8080"
+    beacons:
+      description: Number of check-ins
+      type: string
+      default: "10"
+    interval:
+      description: Seconds between check-ins
+      type: string
+      default: "30"
+  executor:
+    name: powershell
+    elevation_required: false
+    command: |
+      $u = "http://#{c2_host}:#{c2_port}/api/v1/status"
+      for ($i=1; $i -le #{beacons}; $i++) {
+        try { Invoke-WebRequest -Uri $u -UseBasicParsing -TimeoutSec 5 `
+              -UserAgent "Mozilla/5.0 (Windows NT 10.0) Medusa-Lab/1.0" | Out-Null } catch {}
+        Write-Host "beacon $i -> $u"
+        Start-Sleep -Seconds #{interval}
+      }
+    cleanup_command: |
+      Write-Host "No artifacts to remove (network-only test)."
+- name: "APT5-style low-and-slow HTTPS beacon to lab host"
+  auto_generated_guid: 739be986-4057-4445-a6fa-29036dd81918
+  description: |
+    Reproduces APT5 (G1023) stealthy web C2: longer, jittered interval and a benign-looking
+    User-Agent to a single destination. Source: ATT&CK G1023 (web protocol C2).
+    Network evidence: low-frequency, regular connections to one host in conn.log; stable
+    User-Agent and URI pattern in Zeek http.log distinct from the Medusa profile.
+  supported_platforms:
+  - windows
+  input_arguments:
+    c2_host:
+      description: Lab-owned beacon destination (sensor)
+      type: string
+      default: 10.77.77.40
+    c2_port:
+      type: string
+      default: "8443"
+    beacons:
+      type: string
+      default: "8"
+    interval:
+      description: Base seconds between check-ins (jitter added)
+      type: string
+      default: "60"
+  executor:
+    name: powershell
+    elevation_required: false
+    command: |
+      $u = "http://#{c2_host}:#{c2_port}/owa/ping"
+      for ($i=1; $i -le #{beacons}; $i++) {
+        try { Invoke-WebRequest -Uri $u -UseBasicParsing -TimeoutSec 5 `
+              -UserAgent "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36" | Out-Null } catch {}
+        Write-Host "beacon $i -> $u"
+        Start-Sleep -Seconds ([int]#{interval} + (Get-Random -Minimum 0 -Maximum 20))
+      }
+    cleanup_command: |
+      Write-Host "No artifacts to remove (network-only test)."

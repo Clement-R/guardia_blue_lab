@@ -1,0 +1,32 @@
+# Custom atomic — Medusa (G1051) remote service execution (PsExec-style) against the DC.
+# RoE: target is the lab DC only; the service runs a benign echo and is deleted in cleanup.
+attack_technique: T1569.002
+display_name: "System Services: Service Execution"
+atomic_tests:
+- name: "Create and start a remote service on the lab DC via sc.exe"
+  auto_generated_guid: 1d191a5d-9fb1-4668-91c9-a30f23ed782a
+  description: |
+    Reproduces Medusa use of PsExec/remote service creation for execution on domain hosts.
+    Source: ATT&CK G1051 (Medusa uses PsExec). Runs a benign command, not a payload.
+    Network evidence: SMB (445) and SVCCTL RPC to the DC in conn.log; host evidence 7045
+    service-install on the DC.
+  supported_platforms:
+  - windows
+  input_arguments:
+    target:
+      description: Lab DC
+      type: string
+      default: 10.77.77.20
+    svc_name:
+      description: Temporary service name
+      type: string
+      default: LabMedusaSvc
+  executor:
+    name: command_prompt
+    elevation_required: true
+    command: |
+      sc \\#{target} create #{svc_name} binPath= "cmd.exe /c echo lab-medusa > C:\Windows\Temp\lab_medusa.txt"
+      sc \\#{target} start #{svc_name}
+    cleanup_command: |
+      sc \\#{target} stop #{svc_name}
+      sc \\#{target} delete #{svc_name}

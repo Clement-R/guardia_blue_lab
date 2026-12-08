@@ -1,0 +1,35 @@
+# Custom atomic — APT5 (G1023) compromise of host software binary (trojanized utility).
+# RoE: writes a benign script locally; its only network action is one callback to a lab host.
+attack_technique: T1554
+display_name: "Compromise Host Software Binary"
+atomic_tests:
+- name: "Drop a trojanized helper that calls back to a lab host on run"
+  auto_generated_guid: fdd14829-ee89-451e-b877-4b6967985a72
+  description: |
+    Reproduces APT5 planting a backdoored/trojanized binary that beacons when executed.
+    Source: ATT&CK G1023. The dropped artifact is a benign PowerShell script; the only
+    side effect is a single HTTP callback to a lab host.
+    Network evidence: an unusual process making an outbound connection to the lab C2 host in
+    conn.log; host evidence of the dropped file and its execution.
+  supported_platforms:
+  - windows
+  input_arguments:
+    c2_host:
+      type: string
+      default: 10.77.77.40
+    c2_port:
+      type: string
+      default: "8443"
+    drop_path:
+      description: Where the trojanized helper is written
+      type: string
+      default: C:\Windows\Temp\update_helper.ps1
+  executor:
+    name: powershell
+    elevation_required: false
+    command: |
+      $body = '$u="http://#{c2_host}:#{c2_port}/owa/checkin";try{Invoke-WebRequest -Uri $u -UseBasicParsing -TimeoutSec 5 -UserAgent "update-helper/1.0"|Out-Null}catch{}'
+      Set-Content -Path "#{drop_path}" -Value $body -Encoding ASCII
+      powershell.exe -ExecutionPolicy Bypass -File "#{drop_path}"
+    cleanup_command: |
+      Remove-Item "#{drop_path}" -ErrorAction SilentlyContinue
