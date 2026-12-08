@@ -77,11 +77,16 @@ host_id=$(kb "$KB/api/fleet/fleet_server_hosts" | jq -r '[.items[]|select(.is_de
 if [ -n "$host_id" ]; then kb -X PUT  "$KB/api/fleet/fleet_server_hosts/${host_id}" -d "$body" >/dev/null
 else                       kb -X POST "$KB/api/fleet/fleet_server_hosts"            -d "$body" >/dev/null; fi
 
-# Agents verify Elasticsearch by pinning the lab CA's SHA-256 fingerprint
+# Agents verify Elasticsearch with the lab CA carried in the output itself (PEM), so it works
+# whatever the agent's OS trust store holds. The fingerprint alone is not enough: Elasticsearch
+# sends only its own certificate, not the CA, so pinning fails on hosts that do not trust the CA
+# (the Fleet Server container's agent could not ship abuse.ch data, 8 Dec).
 CA_FP=$(openssl x509 -in "$CA" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':')
 out_id=$(kb "$KB/api/fleet/outputs" | jq -r '[.items[]|select(.is_default)][0].id')
-kb -X PUT "$KB/api/fleet/outputs/${out_id}" \
-  -d "{\"name\":\"default\",\"type\":\"elasticsearch\",\"hosts\":[\"https://${SIEM_IP}:9200\"],\"ca_trusted_fingerprint\":\"${CA_FP}\",\"is_default\":true,\"is_default_monitoring\":true}" >/dev/null
+out_body=$(jq -n --arg host "https://${SIEM_IP}:9200" --arg fp "$CA_FP" --rawfile ca "$CA" \
+  '{name:"default", type:"elasticsearch", hosts:[$host], ca_trusted_fingerprint:$fp,
+    ssl:{certificate_authorities:[$ca]}, is_default:true, is_default_monitoring:true}')
+kb -X PUT "$KB/api/fleet/outputs/${out_id}" -d "$out_body" >/dev/null
 
 # --- Service token: reuse it if Elasticsearch accepts it, else create a new one ---
 if [ -z "${SERVICE_TOKEN:-}" ] || ! curl -sf --cacert "$CA" -H "Authorization: Bearer ${SERVICE_TOKEN}" "$ES/_security/_authenticate" >/dev/null; then
