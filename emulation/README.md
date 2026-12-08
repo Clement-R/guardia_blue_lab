@@ -75,3 +75,29 @@ preserves detection measurement while showing what a defended host would flag; d
 
 Lab only. Exfiltration tests (Rclone) point at a lab-internal target; nothing leaves the lab.
 No real encryption. Snapshot before each run; revert after.
+
+## Week 2 run plans (`medusa-plan.csv`, `apt5-plan.csv`)
+
+Same first eight columns as the Week 1 plans, so `win-emulate.ps1` reads them unchanged; four columns added for Week 2:
+
+| Column | Content |
+|---|---|
+| Order | Step number, 1..n, in run order |
+| Technique | ATT&CK ID, e.g. `T1003.003` |
+| Tactic | ATT&CK tactic (count distinct values: at least 7) |
+| Phase | Short label of the kill-chain phase |
+| TestGuid | Atomic Red Team test GUID, or the GUID of a custom atomic |
+| Name | Test name |
+| NameHint | Part of the name, used to find the GUID when it is empty |
+| Notes | Why this step, shared-with-other-chain marker, prevention expected (e.g. RunAsPPL) |
+| Host | `ws01` or `dc01` (both hosts must appear) |
+| Source | `ART`, or `custom:<path to YAML>`, plus the ATT&CK procedure or report it reproduces |
+| PredictedHost | Expected host evidence: event IDs, Sysmon/Defend event, rule name if one should fire |
+| PredictedNetwork | Expected network evidence: Zeek log and fields, Suricata signature, or "none (local)" |
+
+Brief checks before the run: >= 15 steps (target 30+), >= 7 tactics, both hosts, network C2 with
+repeated automated communication, domain credential access, lateral movement or remote execution,
+network exfiltration, >= 5 steps with a PredictedNetwork value, and at most 1/3 of TestGuids shared
+between the two plans.
+
+Custom atomics: `custom-atomics/<Technique>/<Technique>.yaml`, copied from `custom-atomics/T0000`.

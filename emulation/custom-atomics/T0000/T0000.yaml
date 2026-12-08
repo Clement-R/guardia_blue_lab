@@ -1,0 +1,25 @@
+# Template for a custom atomic (Atomic Red Team format). Copy the folder, rename it to the
+# technique ID (e.g. T1071.001), give each test a new GUID ([guid]::NewGuid()), and keep
+# every destination inside the lab or on a benign host you control (rules of engagement).
+attack_technique: T0000
+display_name: "Technique name from ATT&CK"
+atomic_tests:
+- name: "What this test does, in one line"
+  auto_generated_guid: 00000000-0000-0000-0000-000000000000
+  description: |
+    Which actor behaviour this reproduces, and the source (ATT&CK procedure or report).
+    What evidence is expected on the host and on the network.
+  supported_platforms:
+  - windows
+  input_arguments:
+    target:
+      description: Lab-owned destination
+      type: string
+      default: 10.77.77.10
+  executor:
+    name: powershell
+    elevation_required: false
+    command: |
+      Write-Host "replace with the test command, using #{target}"
+    cleanup_command: |
+      Write-Host "undo everything the command changed"
