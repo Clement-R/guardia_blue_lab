@@ -23,8 +23,17 @@ jq -r '
   | sort_by(-.enabled, -.rules)
   | (["DATA SOURCE", "RULES", "ENABLED", "ML"], (.[] | [.source, .rules, .enabled, .ml])) | @tsv' /tmp/a3-rules.json | { command -v column >/dev/null && column -t -s $'\t' || cat; }
 echo
-echo "Machine-learning rules (need a Platinum/Enterprise licence; the lab runs Basic):"
-jq -r '.data[] | select(.type == "machine_learning") | "  - \(.name)"' /tmp/a3-rules.json | sort
+echo "Machine-learning rules on network data (need a Platinum/Enterprise licence; the lab runs Basic):"
+# ML rules carry other tags, so find them by type and keep the network ones by tag, job or name
+curl -sS --fail-with-body --cacert "$CA" -u "elastic:${ELASTIC_PASSWORD}" -H 'kbn-xsrf: true' \
+  -G "$KB/api/detection_engine/rules/_find" --data-urlencode "per_page=1000" \
+  --data-urlencode 'filter=alert.attributes.params.immutable: true and alert.attributes.params.type: machine_learning' > /tmp/a3-ml.json
+jq -r '"  \(.total) machine-learning rules installed in all"' /tmp/a3-ml.json
+jq -r '.data[]
+  | select((.tags | any(test("Network|DNS|Packet|Zeek|Suricata"; "i")))
+        or (.name | test("network|dns|port|traffic|domain|beacon"; "i"))
+        or ((.machine_learning_job_id // []) | tostring | test("network|dns|packetbeat|port"; "i")))
+  | "  - \(.name)  [\(.machine_learning_job_id | if type == "array" then join(", ") else . end)]"' /tmp/a3-ml.json | sort
 echo
 echo "Enabled rules:"
 jq -r '.data[] | select(.enabled) | "  + \(.name)"' /tmp/a3-rules.json | sort
