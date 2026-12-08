@@ -97,6 +97,13 @@ if ($Only -in "", "hardening") {
   Set-Reg $gpo "HKLM\SYSTEM\CurrentControlSet\Control\Lsa" "RunAsPPL" 1
   # No automatic updates: ws01's disk filled up with them (lab only)
   Set-Reg $gpo "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU" "NoAutoUpdate" 1
+  # Windows restarts the update service by itself (Update Medic), so also point it at an update
+  # server that does not exist: nothing can be downloaded even when the service runs
+  $wu = "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate"
+  Set-Reg $gpo $wu "WUServer" "http://127.0.0.1:8530" "String"
+  Set-Reg $gpo $wu "WUStatusServer" "http://127.0.0.1:8530" "String"
+  Set-Reg $gpo $wu "DoNotConnectToWindowsUpdateInternetLocations" 1
+  Set-Reg $gpo "$wu\AU" "UseWUServer" 1
   Write-Host "LAB-Hardening: registry policies set"
 }
 
