@@ -136,6 +136,10 @@ for o in c["outputs"]:
         e["community-id"] = True
         types = []
         for t in e.get("types", []):
+            # No flow records: Zeek conn.log covers sessions, and they were 57 % of network
+            # documents (SIEM disk on a host with no room to grow, 8 Dec)
+            if t == "flow" or (isinstance(t, dict) and "flow" in t):
+                continue
             if t == "tls" or (isinstance(t, dict) and "tls" in t):
                 t = {"tls": {"extended": True, "ja4": True}}
             types.append(t)
