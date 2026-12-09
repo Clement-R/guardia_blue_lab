@@ -1,19 +1,54 @@
 #!/usr/bin/env bash
 # Score an emulation run: classify each test's outcome and time-to-detect from alerts in Elasticsearch.
 # Run on the siem VM:
-#   sudo bash /vagrant/scripts/score-run.sh <execlog.csv on the DC OR a local markers file> <T0_iso> <T1_iso> [host]
-# execlog/markers give per-test start times; a test window runs start->next start, last window ends at T1.
-# Outcome: Alerted | Building-block only | Telemetry only | Not observed | Not executed(from execlog exit!=0)
+#   sudo bash /vagrant/scripts/score-run.sh <markers file> <T0_iso> <T1_iso> [host]
+#
+# A test's window runs start->next start (last ends at T1). For each window we split the visible
+# (non building-block) alerts into:
+#   - technique-specific : visible alerts whose rule is NOT in the framework-noise list
+#   - framework-noise    : visible alerts whose rule IS in that list (the ART/PowerShell harness
+#                          signature that fires on nearly every step - excluded per the RoE/README)
+# Outcome: Prevented (technique in $PREVENTED) | Alerted (>=1 technique-specific) |
+#          Framework-noise only | Building-block only | Telemetry/Not observed | Not executed(exit!=0)
+#
+# Tunables (env):
+#   NOISE_RULES_FILE  path to a file of rule names to treat as framework noise (one per line);
+#                     defaults to the built-in list below.
+#   PREVENTED         comma-separated technique IDs forced to "Prevented" (default T1003.001 - RunAsPPL).
 set -euo pipefail
 cd /opt/elk; set -a; . ./.env; set +a
 CA=/opt/elk/certs/ca/ca.crt; ES="https://localhost:9200"
 HOST="${4:-dc01}"
 MARKERS="$1"; T0="$2"; T1="$3"
-[ -f "$MARKERS" ] || { echo "Provide the run's markers/execlog file (copy it off the DC first): $MARKERS" >&2; exit 1; }
+PREVENTED="${PREVENTED:-T1003.001}"
+[ -f "$MARKERS" ] || { echo "Provide the run's markers/execlog file (copy it off the host first): $MARKERS" >&2; exit 1; }
 
 es() { curl -sS --fail-with-body --cacert $CA -u "elastic:${ELASTIC_PASSWORD}" -H 'Content-Type: application/json' "$@"; }
 
-# Parse "N start (UTC): <iso>  <tech> <name>" lines from the markers file into: start<TAB>tech<TAB>name
+# Framework-noise rules: the ART/PowerShell harness signature that fires on ~every step.
+# Override with a file via NOISE_RULES_FILE (one rule name per line).
+NOISE=(
+  "Potential PowerShell HackTool Script by Author"
+  "SIGMA - Potential In-Memory Execution Using Reflection.Assembly"
+  "SIGMA - PowerShell Write-EventLog Usage"
+  "SIGMA - Usage Of Web Request Commands And Cmdlets - ScriptBlock"
+)
+if [ -n "${NOISE_RULES_FILE:-}" ] && [ -f "$NOISE_RULES_FILE" ]; then
+  mapfile -t NOISE < "$NOISE_RULES_FILE"
+fi
+# Build the JSON term clauses for the noise rule names.
+NOISE_TERMS=""
+for r in "${NOISE[@]}"; do
+  [ -z "$r" ] && continue
+  esc=$(printf '%s' "$r" | sed 's/\\/\\\\/g; s/"/\\"/g')
+  NOISE_TERMS+="{\"term\":{\"kibana.alert.rule.name\":\"$esc\"}},"
+done
+NOISE_TERMS="${NOISE_TERMS%,}"
+[ -n "$NOISE_TERMS" ] || NOISE_TERMS='{"term":{"kibana.alert.rule.name":"__none__"}}'
+
+is_prevented() { case ",$PREVENTED," in *",$1,"*) return 0;; *) return 1;; esac; }
+
+# Parse "N start (UTC): <iso>  <tech> <name>" lines into: start<TAB>end<TAB>tech<TAB>name
 python3 - "$MARKERS" "$T1" > /tmp/windows.tsv <<'PY'
 import sys, re
 raw=open(sys.argv[1],'rb').read()
@@ -31,41 +66,49 @@ for i,r in enumerate(rows):
 PY
 n=$(wc -l < /tmp/windows.tsv)
 [ "$n" -gt 0 ] || { echo "No test-start markers parsed from $MARKERS" >&2; exit 1; }
-echo -e "tech\tname\toutcome\tvisible\tbb\trule_sets\tTTD_s\ttop_rules"
 
-# Building-block rule names to treat as non-visible (extend as needed)
-BB_FILTER='kibana.alert.building_block_type'
-total_visible=0; total_tests=0; total_alerted=0
+echo "host=$HOST  noise-rules-excluded=${#NOISE[@]}  prevented=[$PREVENTED]"
+echo -e "tech\tname\toutcome\tspecific\tnoise\tbb\tTTD_s\ttop_specific_rules"
+BB='kibana.alert.building_block_type'
+declare -A tally
+total=0
 while IFS=$'\t' read -r start end tech name; do
-  total_tests=$((total_tests+1))
-  # Alerts whose triggering event time falls in [start,end) for this host
+  total=$((total+1))
   q=$(cat <<JSON
 {"size":0,"query":{"bool":{"filter":[
   {"term":{"host.name":"$HOST"}},
   {"range":{"kibana.alert.original_time":{"gte":"$start","lt":"$end"}}}]}},
 "aggs":{
-  "visible":{"filter":{"bool":{"must_not":{"exists":{"field":"$BB_FILTER"}}}},
-            "aggs":{"rules":{"terms":{"field":"kibana.alert.rule.name","size":5}},
-                    "first":{"min":{"field":"@timestamp"}}}},
-  "bb":{"filter":{"exists":{"field":"$BB_FILTER"}}}}}
+  "specific":{"filter":{"bool":{"must_not":[{"exists":{"field":"$BB"}}, $NOISE_TERMS ]}},
+             "aggs":{"rules":{"terms":{"field":"kibana.alert.rule.name","size":5}},
+                     "first":{"min":{"field":"@timestamp"}}}},
+  "noise":{"filter":{"bool":{"must_not":[{"exists":{"field":"$BB"}}],"should":[ $NOISE_TERMS ],"minimum_should_match":1}}},
+  "bb":{"filter":{"exists":{"field":"$BB"}}}}}
 JSON
 )
   r=$(es "$ES/.alerts-security.alerts-default/_search" -d "$q")
-  vis=$(jq -r '.aggregations.visible.doc_count' <<<"$r")
+  spec=$(jq -r '.aggregations.specific.doc_count' <<<"$r")
+  noise=$(jq -r '.aggregations.noise.doc_count' <<<"$r")
   bb=$(jq -r '.aggregations.bb.doc_count' <<<"$r")
-  first=$(jq -r '.aggregations.visible.first.value_as_string // empty' <<<"$r")
-  rules=$(jq -r '[.aggregations.visible.rules.buckets[].key] | join("; ")' <<<"$r")
-  # rule-set tag: does any top rule look like sigma (prefix "SIGMA") vs elastic
-  rs=$(jq -r '[.aggregations.visible.rules.buckets[].key] | (if any(startswith("SIGMA")) then "Sigma" else "" end) + (if any(startswith("SIGMA")|not) then " Elastic" else "" end)' <<<"$r" | sed 's/^ //')
-  if [ "$vis" -gt 0 ]; then
-    outcome="Alerted"; total_alerted=$((total_alerted+1))
-    ttd=$(python3 -c "import sys;from datetime import datetime as d;a=d.fromisoformat('$first'.replace('Z','+00:00'));b=d.fromisoformat('$start'.replace('Z','+00:00'));print(int((a-b).total_seconds()))" 2>/dev/null || echo "?")
-  elif [ "$bb" -gt 0 ]; then outcome="Building-block only"; ttd="-"
-  else outcome="Telemetry/Not observed"; ttd="-"; fi   # distinguish with Discover if needed
-  total_visible=$((total_visible+vis))
-  echo -e "$tech\t$name\t$outcome\t$vis\t$bb\t${rs:--}\t$ttd\t${rules:--}"
+  first=$(jq -r '.aggregations.specific.first.value_as_string // empty' <<<"$r")
+  rules=$(jq -r '[.aggregations.specific.rules.buckets[].key] | join("; ")' <<<"$r")
+  ttd="-"
+  if is_prevented "$tech"; then
+    outcome="Prevented"
+  elif [ "$spec" -gt 0 ]; then
+    outcome="Alerted"
+    ttd=$(python3 -c "from datetime import datetime as d;a=d.fromisoformat('$first'.replace('Z','+00:00'));b=d.fromisoformat('$start'.replace('Z','+00:00'));print(int((a-b).total_seconds()))" 2>/dev/null || echo "?")
+  elif [ "$noise" -gt 0 ]; then outcome="Framework-noise only"
+  elif [ "$bb" -gt 0 ]; then outcome="Building-block only"
+  else outcome="Telemetry/Not observed"; fi
+  tally[$outcome]=$(( ${tally[$outcome]:-0} + 1 ))
+  echo -e "$tech\t$name\t$outcome\t$spec\t$noise\t$bb\t$ttd\t${rules:--}"
 done < /tmp/windows.tsv
 
 echo "---"
-echo "tests: $total_tests, alerted: $total_alerted, total visible alerts attributed: $total_visible"
-echo "(Telemetry-only vs Not-observed: confirm in Discover logs-* for the few non-alerting windows)"
+echo -n "tests: $total"
+for k in "Alerted" "Framework-noise only" "Building-block only" "Telemetry/Not observed" "Prevented"; do
+  echo -n "  |  $k: ${tally[$k]:-0}"
+done
+echo
+echo "(Framework-noise-only = only the harness PowerShell signature fired; treat as a host-side gap and check the network side.)"
