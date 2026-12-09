@@ -1,0 +1,39 @@
+# Custom atomic — APT5 (G1023) account manipulation: add an account to a privileged domain group.
+# No Windows ART test exists for T1098.007 in the installed set; this reproduces the DC-side
+# group change APT5 performs. RoE: a temp lab account, created and removed in cleanup.
+# Runs from ws01 against the domain, so the session must hold domain credentials (same assumed
+# -breach domain account used by the other ws01 -> dc01 steps).
+attack_technique: T1098.007
+display_name: "Account Manipulation: Additional Local or Domain Groups"
+atomic_tests:
+- name: "Add a temp domain account to Domain Admins (net group /domain)"
+  auto_generated_guid: 4cd7460d-a06f-42e8-93e5-313035bf78be
+  description: |
+    Reproduces APT5 adding a controlled account to a privileged group for persistence/escalation.
+    Source: ATT&CK G1023. Creates a temp domain user, adds it to Domain Admins, then removes both.
+    Network evidence: SAMR/DRSUAPI over dce_rpc from ws01 to the DC (conn .30 -> .20).
+    Host evidence on the DC: 4720 (user created), 4728 (member added to a global group), 4726/4729 on cleanup.
+  supported_platforms:
+  - windows
+  input_arguments:
+    temp_user:
+      description: Temp domain account name
+      type: string
+      default: labt1098
+    temp_pw:
+      description: Temp account password (removed in cleanup)
+      type: string
+      default: "Lab-T1098-9c2f!"
+    group:
+      description: Privileged domain group to modify
+      type: string
+      default: Domain Admins
+  executor:
+    name: command_prompt
+    elevation_required: false
+    command: |
+      net user #{temp_user} "#{temp_pw}" /add /domain
+      net group "#{group}" #{temp_user} /add /domain
+    cleanup_command: |
+      net group "#{group}" #{temp_user} /del /domain 2>nul
+      net user #{temp_user} /del /domain 2>nul
