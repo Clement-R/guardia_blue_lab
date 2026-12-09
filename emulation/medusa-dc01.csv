@@ -1,0 +1,2 @@
+Order,Technique,Tactic,Phase,TestGuid,Name,NameHint,Notes,Host,Source,PredictedHost,PredictedNetwork
+70,T1003.003,Credential Access,Domain cred theft,,Dump NTDS.dit from the DC,NTDS,Medusa steals NTDS.dit; needs DC access (after lateral move); ntdsutil/vssadmin,dc01,ART,"dc01: 4688 (ntdsutil/vssadmin), 8222 (shadow copy), 4662",none (local on DC)

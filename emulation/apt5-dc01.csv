@@ -1,0 +1,3 @@
+Order,Technique,Tactic,Phase,TestGuid,Name,NameHint,Notes,Host,Source,PredictedHost,PredictedNetwork
+66,T1074.001,Collection,Staging (on the DC),,Stage stolen data on the DC,Stage,APT5 stages collected data before exfil; runs on dc01 after the RDP pivot,dc01,ART,"Sysmon 11 (file create in staging dir), 4688",none (local)
+68,T1560.001,Collection,Archive (on the DC),,Archive collected data (zip/rar),Compress Data for Exfiltration,APT5 archives the DC's documents before exfil; runs on dc01 after the pivot,dc01,ART; Mandiant APT5,"4688 (7z/rar/tar), Sysmon 11 (archive file)",none (local)
