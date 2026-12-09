@@ -101,3 +101,38 @@ network exfiltration, >= 5 steps with a PredictedNetwork value, and at most 1/3 
 between the two plans.
 
 Custom atomics: `custom-atomics/<Technique>/<Technique>.yaml`, copied from `custom-atomics/T0000`.
+
+## Week 2 preparation and run (two-pass, per host)
+
+Week 2 chains touch both hosts, so each plan is split by `Host` into a ws01 pass and a dc01 pass
+(`scripts/split-plans.py`): rows with `Host` `ws01` or `ws01 -> dc01` run from ws01, rows with
+`Host` `dc01` run on dc01. `win-emulate.ps1` runs every resolved row in the file it is given, so
+the split is what keeps each step on its host.
+
+Prepare once, then snapshot both hosts:
+
+    vagrant provision dc   --provision-with art
+    vagrant provision ws01 --provision-with art
+    bash scripts/stage-run.sh          # harness + per-host plans onto both; custom atomics onto ws01
+    # confirm every runnable row resolves to a GUID (fills name hints, flags misses):
+    ssh Administrator@10.77.77.30 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\AtomicRedTeam\win-emulate.ps1 -Plan medusa-ws01 -RunId prep -Resolve'
+    ssh Administrator@10.77.77.30 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\AtomicRedTeam\win-emulate.ps1 -Plan apt5-ws01   -RunId prep -Resolve'
+    ssh Administrator@10.77.77.20 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\AtomicRedTeam\win-emulate.ps1 -Plan medusa-dc01 -RunId prep -Resolve'
+    ssh Administrator@10.77.77.20 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\AtomicRedTeam\win-emulate.ps1 -Plan apt5-dc01   -RunId prep -Resolve'
+    # fetch prerequisites (one pass, separate from the timed run):
+    ssh Administrator@10.77.77.30 'powershell ... -Plan medusa-ws01 -RunId prep -GetPrereqs'
+    ssh Administrator@10.77.77.30 'powershell ... -Plan apt5-ws01   -RunId prep -GetPrereqs'
+    ssh Administrator@10.77.77.20 'powershell ... -Plan medusa-dc01 -RunId prep -GetPrereqs'
+    ssh Administrator@10.77.77.20 'powershell ... -Plan apt5-dc01   -RunId prep -GetPrereqs'
+    vagrant snapshot save ws01 art-primed
+    vagrant snapshot save dc   art-primed
+
+Run (per actor: restore `art-primed` on both, resync the DC clock, health check, then both passes
+back-to-back; the dc01 pass is short — Medusa = NTDS dump, APT5 = staging + archive on the DC):
+
+    ssh Administrator@10.77.77.30 'powershell ... -Plan <actor>-ws01 -RunId run-<actor>-ws01'
+    ssh Administrator@10.77.77.20 'powershell ... -Plan <actor>-dc01 -RunId run-<actor>-dc01'
+    # pull evidence from BOTH hosts before reverting, then: vagrant snapshot restore ws01/dc art-primed
+
+Custom atomics: `stage-run.sh` copies `custom-atomics/<Technique>/` onto ws01 (every custom step
+runs there); the dc01 passes resolve from the official atomics only.
