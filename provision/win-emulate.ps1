@@ -3,15 +3,17 @@
 # attributed to a test by time window. Run over SSH from the siem VM (see emulation/README.md):
 #   powershell -NoProfile -ExecutionPolicy Bypass -File C:\AtomicRedTeam\win-emulate.ps1 -Plan evilcorp -RunId run-ec-1 [-GetPrereqs] [-Resolve]
 #
-# This does NOT take snapshots or resync the clock: do that from the host before/after
-# (see emulation/README.md), so the harness stays a pure, repeatable executor.
+# Each test runs inside a background job with a hard wall-clock cap ($StepTimeout), so a single
+# hung test (ProcDump on a PPL-protected LSASS, an interactive mstsc, a timed keylogger) cannot
+# wedge the whole chain. This does NOT take snapshots or resync the clock: do that from the host.
 param(
-  [Parameter(Mandatory)][string]$Plan,           # plan name (CSV at C:\AtomicRedTeam\plans\<plan>.csv) or a full path
+  [Parameter(Mandatory)][string]$Plan,
   [Parameter(Mandatory)][string]$RunId,
   [string]$Atomics = "C:\AtomicRedTeam\atomics",
   [int]$PauseSeconds = 20,
-  [switch]$GetPrereqs,                            # fetch prerequisites before the timed run (do this on a separate pass)
-  [switch]$Resolve                                # only resolve/validate GUIDs against the installed atomics, then exit
+  [int]$StepTimeout = 150,
+  [switch]$GetPrereqs,
+  [switch]$Resolve
 )
 $ErrorActionPreference = "Stop"
 Import-Module "C:\AtomicRedTeam\invoke-atomicredteam\Invoke-AtomicRedTeam.psd1" -Force
@@ -21,8 +23,6 @@ $tests = Import-Csv $planPath
 $out = "C:\AtomicRedTeam\results\$RunId"
 New-Item $out -ItemType Directory -Force | Out-Null
 
-# Resolve GUIDs from the atomics YAML (authoritative), filtered to Windows tests. Atomics test
-# numbers drift between releases, so the plan is keyed by GUID; this validates them and fills blanks.
 function Get-WinAtomics($tech) {
   $yf = Join-Path $Atomics "$tech\$tech.yaml"
   if (-not (Test-Path $yf)) { return @() }
@@ -57,12 +57,28 @@ if ($GetPrereqs) {
 }
 
 # --- Timed run ---
+# Pre-accept the Sysinternals EULA so ProcDump-style tests fail fast instead of blocking on a prompt.
+New-Item -Path 'HKCU:\Software\Sysinternals' -Force -ErrorAction SilentlyContinue | Out-Null
+Set-ItemProperty -Path 'HKCU:\Software\Sysinternals' -Name EulaAccepted -Value 1 -Type DWord -ErrorAction SilentlyContinue
+
 Start-Transcript -Path "$out\$RunId-transcript.txt" | Out-Null
 $exec = "$out\$RunId-execlog.csv"
 "T0 (UTC): $((Get-Date).ToUniversalTime().ToString('o'))" | Tee-Object "$out\$RunId-markers.txt"
 foreach ($t in $tests | Where-Object Resolved) {
   "{0} start (UTC): {1}  {2} {3}" -f $t.Order, (Get-Date).ToUniversalTime().ToString('o'), $t.Technique, $t.Name | Tee-Object "$out\$RunId-markers.txt" -Append
-  Invoke-AtomicTest $t.Technique -TestGuids $t.TestGuid -PathToAtomicsFolder $Atomics -ExecutionLogPath $exec
+  $j = Start-Job -ArgumentList $t.Technique, $t.TestGuid, $Atomics, $exec -ScriptBlock {
+        param($tech, $guid, $atomics, $exec)
+        Import-Module 'C:\AtomicRedTeam\invoke-atomicredteam\Invoke-AtomicRedTeam.psd1' -Force
+        Invoke-AtomicTest $tech -TestGuids $guid -PathToAtomicsFolder $atomics -ExecutionLogPath $exec -TimeoutSeconds 120
+      }
+  if (Wait-Job $j -Timeout $StepTimeout) {
+    try { Receive-Job $j } catch { "  [harness] step error: $($_.Exception.Message)" | Tee-Object "$out\$RunId-markers.txt" -Append }
+  } else {
+    Stop-Job $j -ErrorAction SilentlyContinue
+    "  [harness] step exceeded ${StepTimeout}s - killed and skipped" | Tee-Object "$out\$RunId-markers.txt" -Append
+    Get-Process procdump, procdump64, mstsc -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+  }
+  Remove-Job $j -Force -ErrorAction SilentlyContinue
   Start-Sleep -Seconds $PauseSeconds
 }
 "T1 (UTC): $((Get-Date).ToUniversalTime().ToString('o'))" | Tee-Object "$out\$RunId-markers.txt" -Append
