@@ -1,0 +1,55 @@
+# Custom atomic — Medusa (G1051) network service discovery via a no-install PowerShell TCP sweep.
+# Replaces the nmap atomic (nmap will not install over SSH). RoE: connect-only scan of the lab
+# subnet, no payloads. Produces the same Zeek conn.log burst (short S0/REJ connections) the plan predicts.
+attack_technique: T1046
+display_name: "Network Service Discovery"
+atomic_tests:
+- name: "Port sweep of the lab subnet via PowerShell TCP connect"
+  auto_generated_guid: 209598b1-6050-47f6-ab65-4bbc2f350983
+  description: |
+    Reproduces Medusa network service discovery without installing nmap. Source: ATT&CK G1051 /
+    CISA AA25-071A. Opens short-lived TCP connections across the lab subnet and a set of common
+    ports. Network evidence: burst of short connections from ws01 (.30), many S0/REJ across ports
+    in Zeek conn.log; Suricata scan signature. Host: 4688/4104 (powershell), Sysmon 3.
+  supported_platforms:
+  - windows
+  input_arguments:
+    prefix:
+      description: Lab subnet /24 prefix (first three octets)
+      type: string
+      default: "10.77.77"
+    host_lo:
+      description: First host octet to scan
+      type: string
+      default: "1"
+    host_hi:
+      description: Last host octet to scan
+      type: string
+      default: "50"
+    ports:
+      description: Comma-separated TCP ports to probe
+      type: string
+      default: "22,80,135,139,443,445,3389,5985,8080"
+    timeout_ms:
+      description: Per-connection timeout in milliseconds
+      type: string
+      default: "200"
+  executor:
+    name: powershell
+    elevation_required: false
+    command: |
+      $prefix = "#{prefix}"; $ports = "#{ports}".Split(",")
+      for ($h = #{host_lo}; $h -le #{host_hi}; $h++) {
+        $ip = "$prefix.$h"
+        foreach ($p in $ports) {
+          try {
+            $c = New-Object System.Net.Sockets.TcpClient
+            $iar = $c.BeginConnect($ip, [int]$p, $null, $null)
+            if ($iar.AsyncWaitHandle.WaitOne(#{timeout_ms}) -and $c.Connected) { Write-Host "open $ip`:$p" }
+            $c.Close()
+          } catch {}
+        }
+      }
+      Write-Host "scan complete"
+    cleanup_command: |
+      Write-Host "No artifacts to remove (network-only test)."
