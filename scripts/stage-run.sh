@@ -29,7 +29,7 @@ done
 
 echo "== plan files (dc-pass -> dc, ws01-pass -> ws01) =="
 for H in "$DC" "$WS"; do
-  ssh "$WINUSER@$H" "powershell -c New-Item -Force -ItemType Directory $ART/plans" >/dev/null
+  ssh "$WINUSER@$H" "powershell -c New-Item -Force -ItemType Directory $ART/plans, C:/Temp" >/dev/null
 done
 scp emulation/medusa-dc01.csv emulation/apt5-dc01.csv "$WINUSER@$DC:$ART/plans/"
 scp emulation/medusa-ws01.csv emulation/apt5-ws01.csv "$WINUSER@$WS:$ART/plans/"
