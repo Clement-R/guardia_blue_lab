@@ -1,16 +1,14 @@
-# Custom atomic — Medusa (G1051) C2 beacon over web protocol.
-# RoE: destination is the lab sensor host only. No real C2, no external hosts.
+# Custom atomic — web-protocol C2 beacons to a lab host (Medusa G1051 + APT5 G1023).
+# RoE: destination is the lab sensor only. No real C2, no external hosts.
 attack_technique: T1071.001
 display_name: "Application Layer Protocol: Web Protocols"
 atomic_tests:
 - name: "Medusa-style periodic HTTP beacon to lab host"
   auto_generated_guid: d7541c60-240f-440b-a780-a181d9554498
   description: |
-    Reproduces Medusa post-exploitation C2 check-in: fixed-interval HTTP GETs with a
-    stable User-Agent to a single destination. Source: ATT&CK G1051 / Medusa ransomware
-    affiliate tradecraft (web-based C2).
-    Network evidence: regular-interval, same-size requests to one host in conn.log/http.log
-    (beaconing signature); constant User-Agent string in Zeek http.log.
+    Reproduces Medusa post-exploitation C2 check-in: fixed-interval HTTP GETs with a stable
+    User-Agent to one destination. Source: ATT&CK G1051. Network evidence: regular-interval,
+    same-size requests to one host (beaconing) with a constant User-Agent in Zeek http.log.
   supported_platforms:
   - windows
   input_arguments:
@@ -19,11 +17,11 @@ atomic_tests:
       type: string
       default: 10.77.77.40
     c2_port:
-      description: Beacon port
+      description: Beacon destination port
       type: string
       default: "8080"
     beacons:
-      description: Number of check-ins
+      description: Number of check-ins to send
       type: string
       default: "10"
     interval:
@@ -47,9 +45,8 @@ atomic_tests:
   auto_generated_guid: 739be986-4057-4445-a6fa-29036dd81918
   description: |
     Reproduces APT5 (G1023) stealthy web C2: longer, jittered interval and a benign-looking
-    User-Agent to a single destination. Source: ATT&CK G1023 (web protocol C2).
-    Network evidence: low-frequency, regular connections to one host in conn.log; stable
-    User-Agent and URI pattern in Zeek http.log distinct from the Medusa profile.
+    User-Agent to one destination. Source: ATT&CK G1023. Network evidence: low-frequency
+    regular connections to one host, stable User-Agent/URI distinct from the Medusa profile.
   supported_platforms:
   - windows
   input_arguments:
@@ -58,9 +55,11 @@ atomic_tests:
       type: string
       default: 10.77.77.40
     c2_port:
+      description: Beacon destination port
       type: string
       default: "8443"
     beacons:
+      description: Number of check-ins to send
       type: string
       default: "8"
     interval:

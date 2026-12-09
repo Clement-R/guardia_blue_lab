@@ -30,7 +30,7 @@ medusa = [
  [46,"T1685","Defense Impairment","Disable defenses","","Tamper with AV/EDR","Disable","Medusa disables defensive tools","ws01","ART; CISA AA25-071A","4688, Sysmon 1; Defender tamper events","none (local)"],
  [47,"T1686","Defense Impairment","Disable firewall","","Disable Windows Firewall","firewall","Medusa disables the host firewall","ws01","ART","4688 (netsh advfirewall), 4950/4954","none (local)"],
  ["","T1690","Defense Impairment","Blind logging","","Disable PowerShell history/transcription","","Medusa prevents command-history logging early; our GPO transcription still captures before the disable","ws01","MITRE G1051","4688; GPO logging captured prior","none (local)"],
- [70,"T1003.003","Credential Access","Domain cred theft","","Dump NTDS.dit from the DC","NTDS","Medusa steals NTDS.dit; needs DC access (after lateral move); ntdsutil/vssadmin","dc01","ART","dc01: 4688 (ntdsutil/vssadmin), 8222 (shadow copy), 4662","none (local on DC)"],
+ [70,"T1003.003","Credential Access","Domain cred theft","","Dump NTDS.dit from the DC (ntdsutil)","NTDSUtil","Medusa steals NTDS.dit; ntdsutil ifm makes its own shadow copy - self-contained, no VSS prereq","dc01","ART","dc01: 4688 (ntdsutil/vssadmin), 8222 (shadow copy), 4662","none (local on DC)"],
  [22,"T1016","Discovery","Host recon","","ipconfig / route / arp","System Network Configuration","Local network configuration discovery","ws01","ART","4688 (ipconfig.exe), Sysmon 1","none (local)"],
  [31,"T1018","Discovery","Domain recon","","net view / host enumeration","Remote System Discovery","Enumerate domain hosts from ws01","ws01","ART","4688 (net view / nltest)","Zeek conn to multiple hosts; DNS/NBNS lookups"],
  [23,"T1033","Discovery","Host recon","","whoami","System Owner","Current user / owner discovery","ws01","ART","4688 (whoami.exe)","none (local)"],
@@ -82,7 +82,7 @@ apt5 = [
  [26,"T1654","Discovery","Host recon","fef0ace1-3550-4bf1-a075-9fea55a778dd","Enumerate event logs","Log Enumeration","APT5 reads event logs (wevtutil / Get-WinEvent)","ws01","ART","4688 (wevtutil / Get-WinEvent)","none (local)"],
  ["","T1056.001","Collection","(folded)","","Keylogging (folded)","","Folded into Order 55 - same keylogger, counts once (cred access + collection)","-","ART","-","-"],
  [66,"T1074.001","Collection","Staging (on the DC)","","Stage stolen data on the DC","Stage","APT5 stages collected data before exfil; runs on dc01 after the RDP pivot","dc01","ART","Sysmon 11 (file create in staging dir), 4688","none (local)"],
- [68,"T1560.001","Collection","Archive (on the DC)","","Archive collected data (zip/rar)","Compress Data for Exfiltration","APT5 archives the DC's documents before exfil; runs on dc01 after the pivot","dc01","ART; Mandiant APT5","4688 (7z/rar/tar), Sysmon 11 (archive file)","none (local)"],
+ [68,"T1560.001","Collection","Archive (on the DC)","","Archive collected data (PowerShell zip)","Exfiltration With PowerShell","APT5 archives the DC's documents before exfil; Compress-Archive (no external tool), runs on dc01 after the pivot","dc01","ART; Mandiant APT5","4688 (7z/rar/tar), Sysmon 11 (archive file)","none (local)"],
 ]
 
 def sort_key(r):

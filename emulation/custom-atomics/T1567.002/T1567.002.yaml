@@ -1,17 +1,14 @@
-# Custom atomic — Medusa (G1051) exfiltration to cloud storage.
-# RoE: NO real cloud. Dummy archive is POSTed to a lab-owned HTTP endpoint standing in for
-# a cloud bucket, so the network signature (large outbound upload) is generated in-lab only.
+# Custom atomic — Medusa (G1051) exfiltration to cloud storage (lab-owned HTTP stand-in).
+# RoE: NO real cloud. Dummy archive PUT to a lab endpoint standing in for a bucket.
 attack_technique: T1567.002
 display_name: "Exfiltration to Cloud Storage"
 atomic_tests:
 - name: "Upload a dummy archive to a lab-owned endpoint (cloud stand-in)"
   auto_generated_guid: e7b1e9e5-d5b0-49af-95a6-67ce8e9f4463
   description: |
-    Reproduces Medusa exfiltration of staged data to external cloud storage (e.g. Rclone to
-    a bucket). Source: ATT&CK G1051 (Medusa exfiltrates to cloud). Destination is kept inside
-    the lab per RoE; only the traffic shape matters for detection.
-    Network evidence: single large outbound POST/PUT to one host in conn.log (orig_bytes >>
-    resp_bytes); Zeek http.log POST entry.
+    Reproduces Medusa exfiltration of staged data to external cloud storage (Rclone to a bucket).
+    Source: ATT&CK G1051. Destination kept in-lab per RoE; only the traffic shape matters.
+    Network evidence: single large outbound PUT to one host (orig_bytes >> resp_bytes); http.log PUT.
   supported_platforms:
   - windows
   input_arguments:
@@ -20,6 +17,7 @@ atomic_tests:
       type: string
       default: 10.77.77.10
     dest_port:
+      description: Destination port for the upload
       type: string
       default: "8081"
     size_mb:

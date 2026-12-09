@@ -6,20 +6,22 @@ atomic_tests:
 - name: "Send staged data to the C2 host over the beacon channel"
   auto_generated_guid: 4a144e71-1d32-4c2d-9451-6f1c56af4e85
   description: |
-    Reproduces APT5 exfiltration back through the existing web C2 rather than a separate
-    channel. Source: ATT&CK G1023. Uses the same lab host/port as the APT5 beacon.
-    Network evidence: outbound POST carrying a data blob to the C2 host in conn.log/http.log,
-    on the same channel as the beacon (orig_bytes elevated).
+    Reproduces APT5 exfiltration back through the existing web C2 rather than a separate channel.
+    Source: ATT&CK G1023. Uses the same lab host/port as the APT5 beacon.
+    Network evidence: outbound POST carrying a data blob to the C2 host (orig_bytes elevated).
   supported_platforms:
   - windows
   input_arguments:
     c2_host:
+      description: Lab-owned C2 destination (sensor)
       type: string
       default: 10.77.77.40
     c2_port:
+      description: C2 destination port
       type: string
       default: "8443"
     size_mb:
+      description: Dummy data size in MB
       type: string
       default: "5"
   executor:
