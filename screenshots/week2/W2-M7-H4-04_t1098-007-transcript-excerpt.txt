@@ -1,0 +1,16 @@
+# APT5 run, ws01 — evidence/run-apt5-ws01/run-apt5-ws01-transcript.txt lines 1431-1447 (step 30, start 16:36:15 UTC)
+1431:T1098.007-1 Add a temp domain account to Domain Admins (net group /domain)
+1433-The password entered is longer than 14 characters.  Computers
+1434-with Windows prior to Windows 2000 will not be able to use
+1435-this account. Do you want to continue this operation? (Y/N) [Y]:
+1436-The request will be processed at a domain controller for domain lab.local.
+1437-No valid response was provided.
+1438:There is no such user: labt1098.
+1439-More help is available by typing NET HELPMSG 3755.
+1440-Exit code: 1
+1442:Done executing test: T1098.007-1
+1444-31 start (UTC): 2026-12-09T16:36:36.8282128Z  T1136.001 Create a local account
+
+# Cause: the 15-character test password makes `net user /add` ask an interactive Y/N question; the
+# non-interactive harness gives no answer, the account is not created, and the group add fails.
+# The step was scored "Alerted" from process-launch rules (net user /add) - it never changed the DC.
