@@ -735,3 +735,11 @@ Stand-in box: Vagrantfile from the first MB of the archive, metadata.json, empty
 -> vagrant-libvirt reused the existing base volume in labpool, no download
 After provisioning: 6.6 GB free; WU off by win-ws.ps1 + GPO (NoAutoUpdate, WUServer 127.0.0.1:8530)
 ```
+
+## E-28 — A2 Suricata signature alerts (16:04 UTC)
+
+Screenshot only, placed in Report 1 §7 (A2): a controlled HTTP request from ws01 at 16:04:49 UTC raised three ET Open alerts within a second; 45 Suricata alerts in the three hours before.
+
+## Not captured
+
+E-02 (tc counters for A1) and E-12 (mirror counters before and after a test) were planned at the start and replaced by better evidence: E-11 and E-22.
