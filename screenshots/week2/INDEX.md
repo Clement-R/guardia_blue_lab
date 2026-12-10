@@ -19,5 +19,6 @@ Checked: no elastic password or `.env` content visible in any image.
 | W2-M7-D2-02_pairs-rejected-all-protocols.png | Distinct ip:port pairs + rejected per 5 min, all protocols: sweeps 35–38 pairs, but a reboot reaches 32 (UDP broadcast `S0`) | R2 §9 D2 tuning |
 | W2-M7-D2-03_pairs-rejected-tcp-only.png | TCP only: sweeps 30–33 pairs / 17–19 rejected; reboot 28 / 5; everything else ≤15 / ≤10 → threshold pairs ≥20 AND rejected ≥12 | R2 §9 D2 tuning |
 | W2-M7-D2-04_rule-definition-internal-tcp-sweep.png | D2 rule page: *NET - Internal TCP sweep from single host* (ES\|QL, pairs >= 20 AND rejected >= 12, Medium, risk 47), created 07:31 UTC, description fixed rev 1 07:36 UTC | R2 §9 D2 |
+| W2-M7-D1-02_rule-definition-workstation-rdp-to-dc.png | D1 rule page: *NET - Workstation RDP to domain controller* (KQL on logs-zeek.connection-*, dst 10.77.77.20:3389, Medium with severity override zeek.connection.state SF -> High, risk 47, every 5m + 5m look-back), created 07:19 UTC, renamed rev 1 07:38 UTC | R2 §9 D1 |
 
-Still to capture: A4 indicator-match alert; D1 rule definition page; D1/D2 validation alerts (+ replay UTC time); T-B "after" count (~11:15 UTC); hunt results H1–H4.
+Still to capture: A4 indicator-match alert; D1/D2 validation alerts (+ replay UTC time); T-B "after" count (~11:15 UTC); hunt results H1–H4.
