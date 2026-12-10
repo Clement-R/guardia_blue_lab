@@ -1,0 +1,17 @@
+# A4 validation lookup — ws01, 10 Dec 2026 (copied from the operator terminal)
+$ ssh 'lab\Administrator@10.77.77.30' "powershell -c \"Resolve-DnsName www.oz-concept-33.fr -Type A -ErrorAction SilentlyContinue; (Get-Date).ToUniversalTime()\""
+
+Name                           Type   TTL   Section    NameHost
+----                           ----   ---   -------    --------
+www.oz-concept-33.fr           CNAME  14399 Answer     oz-concept-33.fr
+
+Name       : oz-concept-33.fr
+QueryType  : A
+TTL        : 8771
+Section    : Answer
+IP4Address : 109.234.165.243
+
+DateTime    : Thursday, December 10, 2026 8:11:47 AM   (Kind: Utc)
+
+# Note: the listed indicator is www.oz-concept-33.fr, a CNAME to oz-concept-33.fr (the name looked up at
+# 06:38 UTC, which did not match). Indicator matching is per exact FQDN.

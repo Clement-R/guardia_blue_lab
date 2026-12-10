@@ -36,5 +36,8 @@ Checked: no elastic password or `.env` content visible in any image.
 | W2-M7-D1-05_alert-high-overview-reason.png | D1 high alert overview: reason 'network event with source 10.77.77.30:38524, destination 10.77.77.20:3389, created high alert' — High only via the SF severity override | R2 §9 D1 |
 | W2-M7-D2-05_rule-alerts.png | D2 Alerts tab: 1 alert, medium, 07:36:10 UTC, source 10.77.77.30 (~2 min after the 07:34 UTC sweep) | R2 §9 D2 |
 | W2-M7-D2-06_alert-detail-overview.png | D2 alert overview: reason 'event with source 10.77.77.30 created medium alert NET - Internal TCP sweep from single host' | R2 §9 D2 |
+| W2-A4-06_custom-ti-rule-final-schedule-5m.png | Custom TI rule after validation: look-back set back to 5m (rev 2, 08:18 UTC), reference URL added | R1 §A4 |
+| W2-A4-07_custom-ti-rule-alerts.png | Custom TI rule fired 4 High alerts at 08:14:52 UTC (3 min 05 s after the 08:11:47 UTC lookup): Sysmon DNS on ws01 (process powershell.exe, user Administrator) + 3 Zeek DNS records (ws01 → dc01:53, dc01 → upstream .1:53) | R1 §A4 |
+| W2-A4-08_lookup-www-oz-concept-33-terminal.txt | Terminal output of the 08:11:47 UTC lookup of www.oz-concept-33.fr (CNAME → oz-concept-33.fr → 109.234.165.243) | R1 §A4 |
 
-Still to capture: A4 indicator-match alert; custom TI rule alert (www.oz-concept-33.fr lookup 08:11:47 UTC) + lookup terminal (CNAME to oz-concept-33.fr); T-B "after" count (~11:15 UTC); hunt results H1–H4.
+Still to capture: T-B "after" count (~11:15 UTC); hunt results H1–H4.
