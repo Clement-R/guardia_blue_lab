@@ -1,0 +1,14 @@
+# Suricata rule sources enabled on the sensor — captured 10 Dec 2026, 09:11 UTC
+# Command (host): vagrant ssh sensor -c 'sudo suricata-update list-enabled-sources'
+# Load check (9 Dec): 64,770 rules loaded, 0 failed; abuse.ch sources = 12,405 signatures.
+
+10/12/2026 -- 09:11:07 - <Info> -- Using data-directory /var/lib/suricata.
+10/12/2026 -- 09:11:07 - <Info> -- Using Suricata configuration /etc/suricata/suricata.yaml
+10/12/2026 -- 09:11:07 - <Info> -- Using /etc/suricata/rules for Suricata provided rules.
+10/12/2026 -- 09:11:07 - <Info> -- Found Suricata version 7.0.10 at /usr/bin/suricata.
+Enabled sources:
+  - abuse.ch/urlhaus
+  - abuse.ch/sslbl-blacklist
+  - abuse.ch/sslbl-ja3
+  - et/open
+  - abuse.ch/feodotracker
