@@ -251,5 +251,5 @@ FROM logs-zeek.notice-*
 -> Microsoft Corporation 26
 ```
 
-Screenshots: W2-M7-TB-04, -05, -06.
+Screenshots: W2-M7-TB-04, -05, -06, and -07 (execution log: rule runs every minute, all succeeded, no gaps).
 

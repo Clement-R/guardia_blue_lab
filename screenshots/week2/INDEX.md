@@ -53,3 +53,4 @@ Checked: no elastic password or `.env` content visible in any image.
 | W2-M7-TB-04_ssl-invalid-cert-alerts-after-exception.png | T-B after: 0 SSL::Invalid_Server_Cert alerts from 07:13:14 UTC (exception saved) to 11:37 UTC, 10 Dec | R2 §9 tuning |
 | W2-M7-TB-05_external-alerts-after-exception.png | T-B after: no External Alerts of any kind in the same window | R2 §9 tuning |
 | W2-M7-TB-06_zeek-microsoft-notices-after-exception.png | T-B after: Zeek still logged 26 SSL::Invalid_Server_Cert notices in the window, all to Microsoft Corporation, so the exception suppressed exactly those | R2 §9 tuning |
+| W2-M7-TB-07_external-alerts-execution-log.png | T-B after: External Alerts execution log, every-minute runs all Succeeded with 0 alerts created, no rule gaps in 24 h (10 Dec 12:33–12:37 Paris shown) | R2 §9 tuning |
