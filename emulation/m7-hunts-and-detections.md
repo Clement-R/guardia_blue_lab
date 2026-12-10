@@ -157,7 +157,7 @@ FROM .alerts-security.alerts-default
 |---|---|---|---|
 | Framework-noise exclusion — scoring (Medusa ws01) | 33/33 Alerted | 27 Alerted, 5 gaps, 1 Prevented | yes |
 | Framework-noise exclusion — alert volume (run window) | 1,895 | 1,590 (−305) | yes |
-| External Alerts exception: `rule.name` IS `SSL::Invalid_Server_Cert` AND `destination.as.organization.name` IS `Microsoft Corporation` (saved 07:13:14 UTC, 10 Dec) | 70 in 12 h (5.8/h), 72/72 Microsoft | see Report 2 §9 | yes |
+| External Alerts exception: `rule.name` IS `SSL::Invalid_Server_Cert` AND `destination.as.organization.name` IS `Microsoft Corporation` (saved 07:13:14 UTC, 10 Dec) | 70 in 12 h (5.8/h), 72/72 Microsoft | 0 alerts in 4.4 h (07:13:14–11:37 UTC, 10 Dec) while Zeek logged 26 SSL::Invalid_Server_Cert notices, all Microsoft Corporation: the exception removed exactly those (≈5.9/h → 0/h) | yes |
 | D2 threshold | ≥20 distinct ports misses the sweep (ws01 max 15) | TCP pairs ≥20 AND rejected ≥12 | yes |
 
 ---
@@ -231,3 +231,25 @@ Test-NetConnection 10.77.77.20 -Port 3389
 foreach ($t in '10.77.77.1','10.77.77.10','10.77.77.20','10.77.77.40') { foreach ($p in 21,22,23,25,80,135,139,443,445,3389,5985,8080) { (New-Object Net.Sockets.TcpClient).ConnectAsync($t, $p) | Out-Null } }
 Start-Sleep 10; (Get-Date).ToUniversalTime()
 ```
+
+### T-B after count (10 Dec, 11:37 UTC)
+
+```
+FROM .alerts-security.alerts-default
+| WHERE @timestamp >= TO_DATETIME("2026-12-10T07:13:14Z") AND rule.name == "SSL::Invalid_Server_Cert"
+| STATS alerts = COUNT(*), last_seen = MAX(@timestamp)
+-> alerts 0, last_seen null
+
+FROM .alerts-security.alerts-default
+| WHERE @timestamp >= TO_DATETIME("2026-12-10T07:13:14Z") AND kibana.alert.rule.name == "External Alerts"
+| STATS alerts = COUNT(*) BY rule.name
+-> no rows
+
+FROM logs-zeek.notice-*
+| WHERE @timestamp >= TO_DATETIME("2026-12-10T07:13:14Z") AND zeek.notice.note == "SSL::Invalid_Server_Cert"
+| STATS notices = COUNT(*) BY destination.as.organization.name
+-> Microsoft Corporation 26
+```
+
+Screenshots: W2-M7-TB-04, -05, -06.
+

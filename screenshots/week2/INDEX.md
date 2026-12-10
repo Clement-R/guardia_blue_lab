@@ -50,5 +50,6 @@ Checked: no elastic password or `.env` content visible in any image.
 | W2-M7-H4-03_zeek-samr-at-t1098-step.png | H4: SAMR from ws01 → dc01 at 16:36:16 UTC (APT5 T1098.007) — Connect5, LookupNamesInDomain x2, OpenGroup, CloseHandle; no SamrAddMemberToGroup: the wire shows the attempt and that no change was made | R2 §9 H4 |
 | W2-M7-H4-04_t1098-007-transcript-excerpt.txt | Transcript: T1098.007 exited 1 — the 15-char password triggered an interactive Y/N prompt, no account was created, 'There is no such user: labt1098' | R2 §6/§7 correction, §9 H4 |
 | W2-A4-09_week1-lab-threatfox-rule-superseded.png | Week 1 rule *LAB - DNS lookup of an abuse.ch ThreatFox domain* (Zeek DNS vs logs-ti_abusech_latest.dest_threatfox-*, domain-name indicators) before it was disabled on 10 Dec as superseded by the TI - DNS query rule | R1 §5, A4 |
-
-Still to capture: T-B "after" count (~11:15 UTC); exit-code check across all runs.
+| W2-M7-TB-04_ssl-invalid-cert-alerts-after-exception.png | T-B after: 0 SSL::Invalid_Server_Cert alerts from 07:13:14 UTC (exception saved) to 11:37 UTC, 10 Dec | R2 §9 tuning |
+| W2-M7-TB-05_external-alerts-after-exception.png | T-B after: no External Alerts of any kind in the same window | R2 §9 tuning |
+| W2-M7-TB-06_zeek-microsoft-notices-after-exception.png | T-B after: Zeek still logged 26 SSL::Invalid_Server_Cert notices in the window, all to Microsoft Corporation, so the exception suppressed exactly those | R2 §9 tuning |
